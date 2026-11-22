@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Swifty Protein",
+    "slug": "swifty-protein",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "swiftyprotein",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.swiftyprotein.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.swiftyprotein.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1220",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B1220",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 140
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Swifty Protein uses Face ID to sign you in securely."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Swifty Protein uses Face ID to sign you in securely."
+        }
+      ],
+      "expo-sharing",
+      "expo-asset",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "fr"]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
