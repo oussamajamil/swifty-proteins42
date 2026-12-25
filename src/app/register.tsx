@@ -7,7 +7,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/hooks/use-i18n';
 import { useTheme } from '@/hooks/use-theme';
-import { PASSWORD_RULES, validatePassword, validateUsername } from '@/lib/auth/password';
+import { EMAIL_MAX, isValidEmail, PASSWORD_RULES, validatePassword } from '@/lib/auth/password';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function RegisterScreen() {
@@ -17,30 +17,29 @@ export default function RegisterScreen() {
   const passwordRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [touched, setTouched] = useState({ username: false, confirmation: false });
-  const [usernameTakenError, setUsernameTakenError] = useState<string | null>(null);
+  const [touched, setTouched] = useState({ email: false, confirmation: false });
+  const [emailTakenError, setEmailTakenError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const usernameErrorCode = touched.username ? validateUsername(username.trim()) : null;
-  const usernameError = usernameTakenError ?? (usernameErrorCode && t.usernameErrors[usernameErrorCode]);
+  const emailIsValid = isValidEmail(email.trim());
+  const emailError = emailTakenError ?? (touched.email && !emailIsValid ? t.fields.invalidEmail : null);
   const confirmationError =
     touched.confirmation && confirmation.length > 0 && confirmation !== password ? t.register.passwordsDoNotMatch : null;
-  const canSubmit =
-    !validateUsername(username.trim()) && !validatePassword(password) && confirmation === password && !busy;
+  const canSubmit = emailIsValid && !validatePassword(password) && confirmation === password && !busy;
 
   const submit = async () => {
-    setTouched({ username: true, confirmation: true });
+    setTouched({ email: true, confirmation: true });
     if (!canSubmit) return;
     setBusy(true);
-    const result = await signUp(username, password);
+    const result = await signUp(email, password);
     setBusy(false);
     if (result.ok) {
-      offerBiometricSignIn(username.trim());
-    } else if (result.code === 'username-taken') {
-      setUsernameTakenError(result.message);
+      offerBiometricSignIn(email.trim());
+    } else if (result.code === 'email-taken') {
+      setEmailTakenError(result.message);
     } else {
       Alert.alert(result.title, result.message);
     }
@@ -64,21 +63,22 @@ export default function RegisterScreen() {
           </View>
 
           <TextField
-            label={t.fields.username}
-            value={username}
+            label={t.fields.email}
+            value={email}
             onChangeText={(text) => {
-              setUsername(text);
-              setUsernameTakenError(null);
+              setEmail(text);
+              setEmailTakenError(null);
             }}
-            onBlur={() => setTouched((value) => ({ ...value, username: true }))}
-            error={usernameError}
-            placeholder={t.register.usernamePlaceholder}
+            onBlur={() => setTouched((value) => ({ ...value, email: true }))}
+            error={emailError}
+            placeholder={t.fields.emailPlaceholder}
+            keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
-            autoComplete="username-new"
+            autoComplete="email"
             textContentType="username"
             returnKeyType="next"
-            maxLength={24}
+            maxLength={EMAIL_MAX}
             submitBehavior="submit"
             onSubmitEditing={() => passwordRef.current?.focus()}
           />

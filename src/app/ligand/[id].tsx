@@ -1,8 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { DisplayControls } from '@/components/molecule/display-controls';
@@ -12,7 +11,6 @@ import { ViewerTopBar } from '@/components/molecule/viewer-top-bar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { MessageView } from '@/components/ui/message-view';
-import { RoundButton } from '@/components/ui/round-button';
 import { Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/hooks/use-i18n';
 import { useTheme } from '@/hooks/use-theme';
@@ -91,7 +89,6 @@ function LigandView({ ligand }: { ligand: Ligand }) {
   const [mode, setMode] = useState<RenderMode>('ball-and-stick');
   const [showHydrogens, setShowHydrogens] = useState(true);
   const [selectedAtom, setSelectedAtom] = useState<number | null>(null);
-  const [sharing, setSharing] = useState(false);
   const [showHint, setShowHint] = useState(true);
   const [available, setAvailable] = useState(true);
 
@@ -118,29 +115,6 @@ function LigandView({ ligand }: { ligand: Ligand }) {
     }
   };
 
-  const share = async () => {
-    if (sharing) return;
-    setSharing(true);
-    try {
-      if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert(t.viewer.sharingUnavailableTitle, t.viewer.sharingUnavailable);
-        return;
-      }
-      const uri = await viewerRef.current?.capture();
-      if (!uri) throw new Error('No image');
-      await Sharing.shareAsync(uri, {
-        mimeType: 'image/png',
-        UTI: 'public.png',
-        dialogTitle: t.viewer.shareDialogTitle(ligand.id, ligand.name),
-      });
-    } catch (error) {
-      if (__DEV__) console.warn('[share]', error);
-      Alert.alert(t.viewer.sharingFailedTitle, t.viewer.sharingFailed);
-    } finally {
-      setSharing(false);
-    }
-  };
-
   return (
     <View style={[styles.flex, { backgroundColor: colors.viewer }]}>
       <MoleculeViewer
@@ -159,16 +133,6 @@ function LigandView({ ligand }: { ligand: Ligand }) {
         detail={[formula, t.viewer.atoms(ligand.atoms.length), t.viewer.bonds(ligand.bonds.length)]
           .filter(Boolean)
           .join(' · ')}
-        action={
-          available ? (
-            <RoundButton
-              icon="share"
-              accessibilityLabel={t.viewer.share}
-              onPress={share}
-              loading={sharing}
-            />
-          ) : undefined
-        }
       />
 
       {available && showHint && (

@@ -13,13 +13,11 @@ const MODES: RenderMode[] = ['ball-and-stick', 'space-filling', 'sticks', 'wiref
 interface DisplayControlsProps {
   mode: RenderMode;
   onModeChange: (mode: RenderMode) => void;
-  /** `null` hides the hydrogen toggle (molecule without hydrogens). */
   showHydrogens: boolean | null;
   onToggleHydrogens: () => void;
   onResetView: () => void;
 }
 
-/** Bottom controls of the 3D screen: display mode, hydrogen toggle, reset view. */
 export function DisplayControls({
   mode,
   onModeChange,
@@ -94,7 +92,6 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   singleRow: {
-    // Tools come first in the tree, so row-reverse puts them on the right.
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'center',

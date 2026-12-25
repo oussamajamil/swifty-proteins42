@@ -4,7 +4,6 @@ import type { ColorValue } from 'react-native';
 /** SF Symbols on iOS, Material Symbols on Android. */
 const ICONS = {
   back: { ios: 'chevron.left', android: 'arrow_back' },
-  share: { ios: 'square.and.arrow.up', android: 'share' },
   logout: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout' },
   search: { ios: 'magnifyingglass', android: 'search' },
   clear: { ios: 'xmark.circle.fill', android: 'cancel' },
@@ -24,6 +23,7 @@ const ICONS = {
   atom: { ios: 'atom', android: 'science' },
   lock: { ios: 'lock.fill', android: 'lock' },
   user: { ios: 'person.fill', android: 'person' },
+  mail: { ios: 'envelope', android: 'mail' },
   rotate: { ios: 'rotate.3d', android: '3d_rotation' },
   refresh: { ios: 'arrow.clockwise', android: 'refresh' },
   settings: { ios: 'gearshape', android: 'settings' },

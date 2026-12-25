@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,8 +11,6 @@ interface ViewerTopBarProps {
   title: string;
   subtitle?: string;
   detail?: string;
-  /** Button shown on the right (e.g. Share). */
-  action?: ReactNode;
 }
 
 function goBack() {
@@ -26,7 +23,7 @@ function goBack() {
  * screen, and is placed from the safe-area insets, so it looks the same on every iOS/Android
  * version (the native header's layout differs, e.g. on iOS 26).
  */
-export function ViewerTopBar({ title, subtitle, detail, action }: ViewerTopBarProps) {
+export function ViewerTopBar({ title, subtitle, detail }: ViewerTopBarProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -58,9 +55,6 @@ export function ViewerTopBar({ title, subtitle, detail, action }: ViewerTopBarPr
           </Text>
         ) : null}
       </View>
-
-      {/* Keeps the title card the same width when there is no action. */}
-      {action ?? <View style={styles.spacer} />}
     </View>
   );
 }
@@ -96,8 +90,5 @@ const styles = StyleSheet.create({
   detail: {
     fontSize: 12,
     fontFamily: Fonts.mono,
-  },
-  spacer: {
-    width: 44,
   },
 });

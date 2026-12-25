@@ -46,7 +46,6 @@
           "faceIDPermission": "Swifty Protein uses Face ID to sign you in securely."
         }
       ],
-      "expo-sharing",
       "expo-asset",
       [
         "expo-localization",

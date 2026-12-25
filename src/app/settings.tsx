@@ -75,12 +75,12 @@ export default function SettingsScreen() {
 /** Turns biometric sign-in (Face ID, Touch ID, fingerprint…) on or off for the signed-in account. */
 function BiometricSetting() {
   const { t } = useI18n();
-  const { session, biometrics, biometricUsername, enableBiometricSignIn, disableBiometricSignIn } = useAuth();
+  const { session, biometrics, biometricEmail, enableBiometricSignIn, disableBiometricSignIn } = useAuth();
   const [busy, setBusy] = useState(false);
 
   const method = t.biometricMethods[biometrics.method];
-  const username = session?.username ?? '';
-  const isOn = biometricUsername !== null && biometricUsername.toLowerCase() === username.toLowerCase();
+  const email = session?.email ?? '';
+  const isOn = biometricEmail !== null && biometricEmail.toLowerCase() === email.toLowerCase();
 
   // Why it cannot be turned on, if it cannot.
   const unavailableReason = !biometrics.hasHardware
@@ -92,15 +92,15 @@ function BiometricSetting() {
         : null;
 
   let description: string;
-  if (isOn) description = t.settings.biometricOn(username);
+  if (isOn) description = t.settings.biometricOn(email);
   else if (unavailableReason) description = unavailableReason;
-  else if (biometricUsername !== null) description = t.settings.biometricUsedBy(biometricUsername);
+  else if (biometricEmail !== null) description = t.settings.biometricUsedBy(biometricEmail);
   else description = t.settings.biometricOff;
 
   const toggle = async (turnOn: boolean) => {
     if (busy || !session) return;
     setBusy(true);
-    const result = turnOn ? await enableBiometricSignIn(session.username) : await disableBiometricSignIn();
+    const result = turnOn ? await enableBiometricSignIn(session.email) : await disableBiometricSignIn();
     setBusy(false);
     // Cancelling the system prompt is a choice, not an error.
     if (!result.ok && result.code !== 'cancelled') Alert.alert(result.title, result.message);

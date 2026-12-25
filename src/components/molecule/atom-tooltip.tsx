@@ -28,7 +28,6 @@ function formatCoordinate(value: number): string {
   return value.toFixed(2);
 }
 
-/** Black or white, whichever is more readable on the given CPK colour (WCAG luminance). */
 function readableTextColor(hex: string): string {
   const channel = (offset: number) => {
     const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;

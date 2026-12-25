@@ -1,4 +1,4 @@
-import { PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from '@/lib/auth/password';
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/auth/password';
 
 import type { Translations } from './en';
 
@@ -27,11 +27,14 @@ export const fr: Translations = {
   navigation: {
     ligands: 'Ligands',
     createAccount: 'Créer un compte',
+    resetPassword: 'Mot de passe oublié',
     settings: 'Paramètres',
   },
 
   fields: {
-    username: 'Nom d’utilisateur',
+    email: 'Adresse e-mail',
+    emailPlaceholder: 'vous@exemple.com',
+    invalidEmail: 'Saisissez une adresse e-mail valide.',
     password: 'Mot de passe',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
@@ -41,13 +44,13 @@ export const fr: Translations = {
 
   login: {
     subtitle: 'Connectez-vous pour explorer des structures de ligands en 3D.',
-    usernamePlaceholder: 'Votre nom d’utilisateur',
     passwordPlaceholder: 'Votre mot de passe',
     signIn: 'Se connecter',
     signInWith: (method) => `Se connecter avec ${method}`,
-    signsYouInAs: (username) => `Vous connecte en tant que ${username}`,
-    asUser: (username) => `en tant que ${username}`,
+    signsYouInAs: (email) => `Vous connecte en tant que ${email}`,
+    asUser: (email) => `en tant que ${email}`,
     orUsePassword: 'ou utilisez votre mot de passe',
+    forgotPassword: `Mot de passe oublié${NBSP}?`,
     newHere: `Nouveau sur Swifty Protein${NBSP}?`,
     createAccount: 'Créer un compte',
     biometricsNoHardware: 'La connexion biométrique n’est pas disponible sur cet appareil.',
@@ -57,11 +60,20 @@ export const fr: Translations = {
     biometricsUnsupported: (method) => `Cette version de l’app ne peut pas utiliser ${method}.`,
   },
 
+  forgotPassword: {
+    title: `Mot de passe oublié${NBSP}?`,
+    subtitle:
+      'Saisissez l’adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.',
+    submit: 'Envoyer le lien',
+    sentTitle: 'Consultez vos e-mails',
+    sent: (email) =>
+      `Si un compte existe pour ${email}, un lien pour choisir un nouveau mot de passe va arriver. Cela peut prendre quelques minutes. Vérifiez aussi vos courriers indésirables.`,
+    backToSignIn: 'Retour à la connexion',
+  },
+
   register: {
     title: 'Créez votre compte',
-    subtitle:
-      'Votre mot de passe n’est jamais enregistré. Seul un hachage salé est conservé, dans le stockage sécurisé de cet appareil.',
-    usernamePlaceholder: `${USERNAME_MIN}–${USERNAME_MAX} lettres, chiffres, . _ -`,
+    subtitle: 'Utilisez-le sur tous vos appareils. Votre mot de passe n’est jamais enregistré dans l’app.',
     passwordPlaceholder: 'Choisissez un mot de passe robuste',
     confirmPassword: 'Confirmer le mot de passe',
     confirmPlaceholder: 'Saisissez-le à nouveau',
@@ -82,15 +94,9 @@ export const fr: Translations = {
 
   passwordTooLong: `Le mot de passe doit contenir au plus ${PASSWORD_MAX} caractères.`,
 
-  usernameErrors: {
-    length: `Le nom d’utilisateur doit contenir entre ${USERNAME_MIN} et ${USERNAME_MAX} caractères.`,
-    characters:
-      'Utilisez des lettres, des chiffres, des points, des tirets ou des tirets bas, en commençant par une lettre ou un chiffre.',
-  },
-
   auth: {
     missingInfoTitle: 'Informations manquantes',
-    missingInfo: 'Veuillez saisir votre nom d’utilisateur et votre mot de passe.',
+    missingInfo: 'Veuillez saisir votre adresse e-mail et votre mot de passe.',
     tooManyAttemptsTitle: 'Trop de tentatives',
     retryIn: (seconds) =>
       `Trop de tentatives échouées. Veuillez réessayer dans ${plural(seconds, 'seconde', 'secondes')}.`,
@@ -98,35 +104,39 @@ export const fr: Translations = {
       `Trop de tentatives échouées. La connexion est bloquée pendant ${plural(seconds, 'seconde', 'secondes')}.`,
     signInFailedTitle: 'Échec de la connexion',
     signInFailed: 'La connexion a échoué. Veuillez réessayer.',
-    wrongCredentials: 'Nom d’utilisateur ou mot de passe incorrect.',
-    usePassword: 'Veuillez vous connecter avec votre nom d’utilisateur et votre mot de passe.',
+    wrongCredentials: 'Adresse e-mail ou mot de passe incorrect.',
+    usePassword: 'Veuillez vous connecter avec votre adresse e-mail et votre mot de passe.',
     methodUnavailableTitle: (method) => `${method} indisponible`,
-    biometricPrompt: (username) => `Connexion à Swifty Protein en tant que ${username}`,
-    usernameTakenTitle: 'Nom d’utilisateur déjà pris',
+    biometricPrompt: (email) => `Connexion à Swifty Protein en tant que ${email}`,
+    emailTakenTitle: 'Adresse e-mail déjà utilisée',
     createFailedTitle: 'Impossible de créer le compte',
+    resetFailedTitle: 'Impossible d’envoyer le lien',
     somethingWentWrong: 'Une erreur s’est produite. Veuillez réessayer.',
-    welcome: (username) => `Compte créé. Bienvenue, ${username}${NBSP}!`,
+    welcome: (email) => `Compte créé pour ${email}`,
     enableTitle: (method) => `Activer ${method}${NBSP}?`,
     enableMessage: (method) => `Connectez-vous plus rapidement la prochaine fois avec ${method}.`,
-    replacesLink: (method, username) =>
-      `Cela remplace la connexion par ${method} configurée pour «${NBSP}${username}${NBSP}».`,
+    replacesLink: (method, email) =>
+      `Cela remplace la connexion par ${method} configurée pour «${NBSP}${email}${NBSP}».`,
     notNow: 'Plus tard',
     enable: 'Activer',
-    confirmEnablePrompt: (method, username) => `Confirmez ${method} pour l’activer pour ${username}`,
+    confirmEnablePrompt: (method, email) => `Confirmez ${method} pour l’activer pour ${email}`,
     enabled: (method) => `Connexion par ${method} activée`,
     enableFailedTitle: 'Activation impossible',
     disabled: (method) => `Connexion par ${method} désactivée`,
     disableFailedTitle: 'Désactivation impossible',
     signOutTitle: `Se déconnecter${NBSP}?`,
-    signedInAs: (username) => `Compte actuel${NBSP}: ${username}.`,
+    signedInAs: (email) => `Compte actuel${NBSP}: ${email}.`,
     signOut: 'Se déconnecter',
   },
 
   accountErrors: {
-    'username-taken': 'Ce nom d’utilisateur est déjà pris. Veuillez en choisir un autre.',
-    'invalid-input': 'Veuillez vérifier votre nom d’utilisateur et votre mot de passe.',
-    'storage-unavailable': 'Le stockage sécurisé est indisponible. Déverrouillez votre appareil et réessayez.',
-    'save-failed': 'Votre compte n’a pas pu être enregistré de façon sécurisée. Veuillez réessayer.',
+    'email-taken': 'Cette adresse e-mail a déjà un compte. Connectez-vous plutôt.',
+    'invalid-input': 'Veuillez vérifier votre adresse e-mail et votre mot de passe.',
+    offline: 'Le serveur est injoignable. Vérifiez votre connexion et réessayez.',
+    'too-many-requests': 'Trop de tentatives. Patientez quelques minutes, puis réessayez.',
+    'account-disabled': 'Ce compte a été désactivé.',
+    'not-configured':
+      'La connexion par e-mail est désactivée. Activez Authentication avec Email/Password dans la console Firebase.',
     'biometric-save-failed': 'La connexion biométrique n’a pas pu être enregistrée. Veuillez réessayer.',
   },
 
@@ -158,7 +168,7 @@ export const fr: Translations = {
     }),
     fallback: () => ({
       title: 'Utilisez votre mot de passe',
-      message: 'Veuillez vous connecter avec votre nom d’utilisateur et votre mot de passe.',
+      message: 'Veuillez vous connecter avec votre adresse e-mail et votre mot de passe.',
     }),
     timeout: () => ({
       title: 'Délai dépassé',
@@ -220,12 +230,6 @@ export const fr: Translations = {
     back: 'Retour à la liste des ligands',
     atoms: (count) => plural(count, 'atome', 'atomes'),
     bonds: (count) => plural(count, 'liaison', 'liaisons'),
-    share: 'Partager une capture de la vue 3D',
-    shareDialogTitle: (id, name) => `Partager ${id} – ${name}`,
-    sharingUnavailableTitle: 'Partage indisponible',
-    sharingUnavailable: 'Le partage n’est pas disponible sur cet appareil.',
-    sharingFailedTitle: 'Échec du partage',
-    sharingFailed: 'La vue 3D n’a pas pu être capturée. Veuillez réessayer.',
     gestureHint: 'Glisser pour pivoter · Pincer pour zoomer · Toucher un atome',
     modelLabel: (name, atoms, bonds) => `Modèle 3D de ${name}, ${atoms} et ${bonds}`,
     modelHint:
@@ -312,8 +316,8 @@ export const fr: Translations = {
     deviceLanguage: (name) => `Langue de l’appareil · ${name}`,
     security: 'Sécurité',
     biometricOff: 'Connexion sans mot de passe',
-    biometricOn: (username) => `Vous connecte en tant que ${username}`,
-    biometricUsedBy: (username) => `Le compte «${NBSP}${username}${NBSP}» l’utilise déjà`,
+    biometricOn: (email) => `Vous connecte en tant que ${email}`,
+    biometricUsedBy: (email) => `Le compte «${NBSP}${email}${NBSP}» l’utilise déjà`,
     securityFooter:
       'Connectez-vous sur cet appareil sans mot de passe. Un seul compte à la fois peut utiliser la connexion biométrique.',
     privacy: 'Confidentialité',

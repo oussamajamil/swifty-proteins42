@@ -1,12 +1,10 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { AppState } from 'react-native';
 import * as THREE from 'three';
 
 import { principalAxes, type Axis } from '@/lib/chem/geometry';
 import type { Ligand } from '@/lib/chem/molecule';
 
-// Colours are used exactly as given (the CPK hex values) instead of going through three's
-// linear <-> sRGB conversion. This keeps the on-screen view and the shared image identical.
 THREE.ColorManagement.enabled = false;
 
 export type RenderMode = 'ball-and-stick' | 'space-filling' | 'sticks' | 'wireframe';
@@ -139,7 +137,6 @@ export class MoleculeRenderer {
 
   private frameHandle: number | null = null;
   private lastFrameTime = 0;
-  private capturing = false;
   private disposed = false;
 
   /** Called after every rendered frame (used to move the atom tooltip with the molecule). */
@@ -678,7 +675,7 @@ export class MoleculeRenderer {
 
   private renderFrame = (time: number): void => {
     this.frameHandle = null;
-    if (this.disposed || this.capturing) return;
+    if (this.disposed) return;
     // Issuing GL commands while backgrounded can get the app killed on iOS.
     if (AppState.currentState === 'background') return;
 
@@ -692,42 +689,6 @@ export class MoleculeRenderer {
 
     if (animating) this.requestRender();
   };
-
-  /**
-   * Renders the current view into an offscreen framebuffer and saves it as a PNG.
-   * Reading an explicit framebuffer gives the same result on iOS and Android, independently
-   * of when the on-screen buffer is presented.
-   */
-  async capture(): Promise<string> {
-    if (this.disposed) throw new Error('Renderer was disposed');
-    const width = Math.floor(this.widthPoints * this.pixelRatio);
-    const height = Math.floor(this.heightPoints * this.pixelRatio);
-    const target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true });
-
-    this.capturing = true;
-    try {
-      this.renderer.setRenderTarget(target);
-      this.renderer.render(this.scene, this.camera);
-      const framebuffer = (this.renderer.properties.get(target) as { __webglFramebuffer?: WebGLFramebuffer })
-        .__webglFramebuffer;
-      if (!framebuffer) throw new Error('Offscreen framebuffer unavailable');
-
-      const snapshot = await GLView.takeSnapshotAsync(this.gl, {
-        format: 'png',
-        framebuffer,
-        rect: { x: 0, y: 0, width, height },
-      });
-      if (typeof snapshot.uri !== 'string') throw new Error('Snapshot has no file URI');
-      return snapshot.uri;
-    } finally {
-      if (!this.disposed) {
-        this.renderer.setRenderTarget(null);
-        target.dispose();
-        this.capturing = false;
-        this.requestRender();
-      }
-    }
-  }
 
   /** Frees every GPU resource. Must be called when the view unmounts. */
   dispose(): void {

@@ -27,7 +27,7 @@ export default function LigandListScreen() {
   const { loadingId, open, cancel } = useOpenLigand();
 
   const confirmSignOut = () =>
-    Alert.alert(t.auth.signOutTitle, t.auth.signedInAs(session?.username ?? ''), [
+    Alert.alert(t.auth.signOutTitle, t.auth.signedInAs(session?.email ?? ''), [
       { text: t.common.cancel, style: 'cancel' },
       { text: t.auth.signOut, style: 'destructive', onPress: signOut },
     ]);
@@ -94,8 +94,6 @@ function LigandList({ ids, offlineIds, disabled, onOpen }: LigandListProps) {
       renderItem={({ item }) => (
         <LigandRow id={item} offline={offlineIds.has(item)} disabled={disabled} onPress={onOpen} />
       )}
-      // The search bar is part of the list (not pinned above it) so the scroll view below handles
-      // the header inset. Passed as an element, not a component, so the field keeps focus while typing.
       ListHeaderComponent={
         <View style={styles.header} onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
           <SearchBar
@@ -110,15 +108,11 @@ function LigandList({ ids, offlineIds, disabled, onOpen }: LigandListProps) {
           </Text>
         </View>
       }
-      // Rows have a fixed height, so the list can jump anywhere without measuring.
       getItemLayout={(_, index) => ({
         length: LIGAND_ROW_HEIGHT,
         offset: headerHeight + LIGAND_ROW_HEIGHT * index,
         index,
       })}
-      // On iOS 26 the screen extends under the glass navigation bar: UIKit insets the list below
-      // the bar and rows scroll underneath it. Where the bar does not overlap the list, the
-      // top inset is 0, so it can never be applied twice. iOS only; no effect on Android.
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"

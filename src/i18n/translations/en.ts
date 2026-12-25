@@ -1,14 +1,7 @@
 import type { RenderMode } from '@/components/molecule/molecule-renderer';
 import type { AccountErrorCode } from '@/lib/auth/account-store';
 import type { BiometricErrorCode, BiometricMethod } from '@/lib/auth/biometrics';
-import {
-  PASSWORD_MAX,
-  PASSWORD_MIN,
-  USERNAME_MAX,
-  USERNAME_MIN,
-  type PasswordRuleId,
-  type UsernameError,
-} from '@/lib/auth/password';
+import { PASSWORD_MAX, PASSWORD_MIN, type PasswordRuleId } from '@/lib/auth/password';
 import type { LigandErrorKind } from '@/lib/ligands/ligand-error';
 
 import type { Language } from '../language-codes';
@@ -40,11 +33,14 @@ export const en = {
   navigation: {
     ligands: 'Ligands',
     createAccount: 'Create Account',
+    resetPassword: 'Reset Password',
     settings: 'Settings',
   },
 
   fields: {
-    username: 'Username',
+    email: 'Email',
+    emailPlaceholder: 'you@example.com',
+    invalidEmail: 'Enter a valid email address.',
     password: 'Password',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
@@ -54,13 +50,13 @@ export const en = {
 
   login: {
     subtitle: 'Sign in to explore ligand structures in 3D.',
-    usernamePlaceholder: 'Your username',
     passwordPlaceholder: 'Your password',
     signIn: 'Sign In',
     signInWith: (method: string) => `Sign in with ${method}`,
-    signsYouInAs: (username: string) => `Signs you in as ${username}`,
-    asUser: (username: string) => `as ${username}`,
+    signsYouInAs: (email: string) => `Signs you in as ${email}`,
+    asUser: (email: string) => `as ${email}`,
     orUsePassword: 'or use your password',
+    forgotPassword: 'Forgot password?',
     newHere: 'New to Swifty Protein?',
     createAccount: 'Create an account',
     biometricsNoHardware: 'Biometric sign-in is not available on this device.',
@@ -69,10 +65,19 @@ export const en = {
     biometricsUnsupported: (method: string) => `This version of the app cannot use ${method}.`,
   },
 
+  forgotPassword: {
+    title: 'Forgot your password?',
+    subtitle: 'Enter the email of your account. We will send you a link to choose a new password.',
+    submit: 'Send Reset Link',
+    sentTitle: 'Check your email',
+    sent: (email: string) =>
+      `If ${email} has an account, a link to choose a new password is on its way. It can take a few minutes. Check your spam folder too.`,
+    backToSignIn: 'Back to Sign In',
+  },
+
   register: {
     title: 'Create your account',
-    subtitle: "Your password is never stored. Only a salted hash is kept, in this device's secure storage.",
-    usernamePlaceholder: `${USERNAME_MIN}–${USERNAME_MAX} letters, numbers, . _ -`,
+    subtitle: 'Sign in with it on any device. Your password is never stored in this app.',
     passwordPlaceholder: 'Choose a strong password',
     confirmPassword: 'Confirm password',
     confirmPlaceholder: 'Type it again',
@@ -93,47 +98,45 @@ export const en = {
 
   passwordTooLong: `Password must be at most ${PASSWORD_MAX} characters.`,
 
-  usernameErrors: {
-    length: `Username must be ${USERNAME_MIN}–${USERNAME_MAX} characters.`,
-    characters: 'Use letters, numbers, dots, dashes or underscores, starting with a letter or number.',
-  } satisfies Record<UsernameError, string>,
-
   auth: {
     missingInfoTitle: 'Missing Information',
-    missingInfo: 'Please enter your username and password.',
+    missingInfo: 'Please enter your email and password.',
     tooManyAttemptsTitle: 'Too Many Attempts',
     retryIn: (seconds: number) => `Too many failed attempts. Please try again in ${seconds} seconds.`,
     lockedFor: (seconds: number) => `Too many failed attempts. Sign-in is locked for ${seconds} seconds.`,
     signInFailedTitle: 'Sign-In Failed',
     signInFailed: 'Sign-in failed. Please try again.',
-    wrongCredentials: 'Incorrect username or password.',
-    usePassword: 'Please sign in with your username and password.',
+    wrongCredentials: 'Incorrect email or password.',
+    usePassword: 'Please sign in with your email and password.',
     methodUnavailableTitle: (method: string) => `${method} Unavailable`,
-    biometricPrompt: (username: string) => `Sign in to Swifty Protein as ${username}`,
-    usernameTakenTitle: 'Username Taken',
+    biometricPrompt: (email: string) => `Sign in to Swifty Protein as ${email}`,
+    emailTakenTitle: 'Email Already Used',
     createFailedTitle: 'Could Not Create Account',
+    resetFailedTitle: 'Could Not Send the Link',
     somethingWentWrong: 'Something went wrong. Please try again.',
-    welcome: (username: string) => `Account created. Welcome, ${username}!`,
+    welcome: (email: string) => `Account created for ${email}`,
     enableTitle: (method: string) => `Enable ${method}?`,
     enableMessage: (method: string) => `Sign in faster next time using ${method}.`,
-    replacesLink: (method: string, username: string) => `This replaces ${method} sign-in for “${username}”.`,
+    replacesLink: (method: string, email: string) => `This replaces ${method} sign-in for “${email}”.`,
     notNow: 'Not Now',
     enable: 'Enable',
-    confirmEnablePrompt: (method: string, username: string) => `Confirm ${method} to enable it for ${username}`,
+    confirmEnablePrompt: (method: string, email: string) => `Confirm ${method} to enable it for ${email}`,
     enabled: (method: string) => `${method} sign-in enabled`,
     enableFailedTitle: 'Could Not Enable',
     disabled: (method: string) => `${method} sign-in turned off`,
     disableFailedTitle: 'Could Not Turn Off',
     signOutTitle: 'Sign Out?',
-    signedInAs: (username: string) => `You are signed in as ${username}.`,
+    signedInAs: (email: string) => `You are signed in as ${email}.`,
     signOut: 'Sign Out',
   },
 
   accountErrors: {
-    'username-taken': 'This username is already taken. Please choose another one.',
-    'invalid-input': 'Please check your username and password.',
-    'storage-unavailable': 'Secure storage is unavailable. Please unlock your device and try again.',
-    'save-failed': 'Your account could not be saved securely. Please try again.',
+    'email-taken': 'This email already has an account. Please sign in instead.',
+    'invalid-input': 'Please check your email and password.',
+    offline: 'Could not reach the server. Please check your connection and try again.',
+    'too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
+    'account-disabled': 'This account has been disabled.',
+    'not-configured': 'Email sign-in is off. Turn on Authentication with Email/Password in the Firebase console.',
     'biometric-save-failed': 'Biometric sign-in could not be saved. Please try again.',
   } satisfies Record<AccountErrorCode, string>,
 
@@ -165,7 +168,7 @@ export const en = {
     }),
     fallback: () => ({
       title: 'Use Your Password',
-      message: 'Please sign in with your username and password.',
+      message: 'Please sign in with your email and password.',
     }),
     timeout: () => ({
       title: 'Authentication Timed Out',
@@ -224,12 +227,6 @@ export const en = {
     back: 'Back to ligand list',
     atoms: (count: number) => (count === 1 ? '1 atom' : `${count} atoms`),
     bonds: (count: number) => (count === 1 ? '1 bond' : `${count} bonds`),
-    share: 'Share a screenshot of the 3D view',
-    shareDialogTitle: (id: string, name: string) => `Share ${id} – ${name}`,
-    sharingUnavailableTitle: 'Sharing Unavailable',
-    sharingUnavailable: 'Sharing is not available on this device.',
-    sharingFailedTitle: 'Sharing Failed',
-    sharingFailed: 'The 3D view could not be captured. Please try again.',
     gestureHint: 'Drag to rotate · Pinch to zoom · Tap an atom',
     modelLabel: (name: string, atoms: string, bonds: string) => `3D model of ${name}, ${atoms} and ${bonds}`,
     modelHint: 'Drag to rotate, pinch to zoom, drag with two fingers to move, tap an atom for details.',
@@ -315,8 +312,8 @@ export const en = {
     deviceLanguage: (name: string) => `Device language · ${name}`,
     security: 'Security',
     biometricOff: 'Sign in without your password',
-    biometricOn: (username: string) => `Signs you in as ${username}`,
-    biometricUsedBy: (username: string) => `Already used by “${username}”`,
+    biometricOn: (email: string) => `Signs you in as ${email}`,
+    biometricUsedBy: (email: string) => `Already used by “${email}”`,
     securityFooter:
       'Sign in on this device without your password. Only one account at a time can use biometric sign-in.',
     privacy: 'Privacy',

@@ -12,7 +12,7 @@ interface HeaderButtonProps {
   disabled?: boolean;
 }
 
-/** Icon button for the navigation bar (sign out, share…). */
+/** Icon button for the navigation bar (settings, sign out). */
 export function HeaderButton({ icon, accessibilityLabel, onPress, disabled = false }: HeaderButtonProps) {
   const { colors } = useTheme();
   return (

@@ -1,0 +1,4 @@
+# Setup scripts of Firebase's dependencies. The app does not need them.
+allowBuilds:
+  '@firebase/util': false
+  protobufjs: false

@@ -20,8 +20,6 @@ import { AtomTooltip } from './atom-tooltip';
 import { MoleculeRenderer, type RenderMode } from './molecule-renderer';
 
 export interface MoleculeViewerHandle {
-  /** Renders the current view to a PNG file and returns its URI. */
-  capture: () => Promise<string>;
   /** Animates back to the initial camera position. */
   resetView: () => void;
 }
@@ -132,11 +130,6 @@ export function MoleculeViewer({
   );
 
   useImperativeHandle(ref, () => ({
-    capture: async () => {
-      const renderer = rendererRef.current;
-      if (!renderer) throw new Error('The 3D view is not ready yet');
-      return renderer.capture();
-    },
     resetView: () => rendererRef.current?.resetView(),
   }));
 

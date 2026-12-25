@@ -14,7 +14,6 @@ interface SearchBarProps {
   counts: Record<LigandFilter, number>;
 }
 
-/** Ligand search: the id search field plus the "All / Offline" options. */
 export function SearchBar({ query, onQueryChange, filter, onFilterChange, counts }: SearchBarProps) {
   const { t } = useI18n();
   const options: ChipOption<LigandFilter>[] = [

@@ -6,9 +6,13 @@ import { useI18n } from '@/hooks/use-i18n';
 import {
   AccountError,
   createAccount,
-  getBiometricUsername,
-  setBiometricUsername,
-  verifyCredentials,
+  endSession,
+  linkBiometricAccount,
+  requestPasswordReset,
+  signInLinkedAccount,
+  signInWithPassword,
+  unlinkBiometricAccount,
+  watchBiometricAccount,
 } from '@/lib/auth/account-store';
 import {
   authenticateWithBiometrics,
@@ -17,11 +21,12 @@ import {
   NO_BIOMETRICS,
   type BiometricSupport,
 } from '@/lib/auth/biometrics';
+import { savedBiometricEmail } from '@/lib/firebase';
 
 import { useToast } from './toast-provider';
 
 export interface Session {
-  username: string;
+  email: string;
   method: 'password' | 'biometric';
 }
 
@@ -31,15 +36,16 @@ interface AuthContextValue {
   session: Session | null;
   isReady: boolean;
   biometrics: BiometricSupport;
-  biometricUsername: string | null;
-  signIn: (username: string, password: string) => Promise<AuthResult>;
+  biometricEmail: string | null;
+  signIn: (email: string, password: string) => Promise<AuthResult>;
   signInWithBiometrics: () => Promise<AuthResult>;
-  signUp: (username: string, password: string) => Promise<AuthResult>;
+  signUp: (email: string, password: string) => Promise<AuthResult>;
   signOut: () => void;
-  /** After a password sign-in: asks whether to turn on biometric sign-in for `username`. */
-  offerBiometricSignIn: (username: string) => void;
-  /** Confirms with the biometric prompt, then links biometric sign-in to `username`. */
-  enableBiometricSignIn: (username: string) => Promise<AuthResult>;
+  sendPasswordReset: (email: string) => Promise<AuthResult>;
+  /** After a password sign-in: asks whether to turn on biometric sign-in for `email`. */
+  offerBiometricSignIn: (email: string) => void;
+  /** Confirms with the biometric prompt, then links biometric sign-in to the signed-in account. */
+  enableBiometricSignIn: (email: string) => Promise<AuthResult>;
   /** Unlinks biometric sign-in on this device. */
   disableBiometricSignIn: () => Promise<AuthResult>;
 }
@@ -54,47 +60,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [biometrics, setBiometrics] = useState<BiometricSupport>(NO_BIOMETRICS);
-  const [biometricUsername, setBiometricUsernameState] = useState<string | null>(null);
-  const { t } = useI18n();
+  const [biometricEmail, setBiometricEmail] = useState<string | null>(null);
+  const { t, language } = useI18n();
   const method = t.biometricMethods[biometrics.method];
 
   const failures = useRef({ count: 0, lockedUntil: 0, lockLevel: 0 });
+  const signOutCount = useRef(0);
+
+  const signOut = useCallback(() => {
+    signOutCount.current++;
+    endSession().catch(() => {});
+    setSession(null);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
     const refreshBiometrics = () =>
-      Promise.all([getBiometricSupport(), getBiometricUsername()]).then(([support, username]) => {
-        if (!mounted) return;
-        setBiometrics(support);
-        setBiometricUsernameState(username);
-        setIsReady(true);
+      getBiometricSupport().then((support) => {
+        if (mounted) setBiometrics(support);
       });
 
-    refreshBiometrics();
+    const unsubscribe = watchBiometricAccount(setBiometricEmail);
+    Promise.all([refreshBiometrics(), savedBiometricEmail()]).then(() => {
+      if (mounted) setIsReady(true);
+    });
 
     // Hiding the app while it is inactive is handled by the /privacy overlay (usePrivacyOverlay).
     const subscription = AppState.addEventListener('change', (state) => {
       if (isBiometricPromptOpen()) return;
       if (state === 'background') {
-        setSession(null);
+        signOut();
       } else if (state === 'active') {
         refreshBiometrics();
       }
     });
     return () => {
       mounted = false;
+      unsubscribe();
       subscription.remove();
     };
-  }, []);
+  }, [signOut]);
 
   const runBiometricPrompt = useCallback(
     (promptMessage: string) => authenticateWithBiometrics({ promptMessage, cancelLabel: t.common.cancel }),
     [t],
   );
 
+  const openSession = useCallback(
+    (newSession: Session, signOutsBefore: number): AuthResult => {
+      // The user left the app while Firebase was answering: stay locked.
+      if (signOutCount.current !== signOutsBefore) {
+        signOut();
+        return { ok: false, title: t.auth.signInFailedTitle, message: t.auth.usePassword };
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setSession(newSession);
+      return { ok: true };
+    },
+    [signOut, t],
+  );
+
   const signIn = useCallback(
-    async (username: string, password: string): Promise<AuthResult> => {
-      const trimmed = username.trim();
+    async (email: string, password: string): Promise<AuthResult> => {
+      const trimmed = email.trim();
       if (!trimmed || !password) {
         return { ok: false, title: t.auth.missingInfoTitle, message: t.auth.missingInfo };
       }
@@ -109,15 +137,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      let verifiedUsername: string | null;
+      const signOutsBefore = signOutCount.current;
+      let verifiedEmail: string | null;
       try {
-        verifiedUsername = await verifyCredentials(trimmed, password);
+        verifiedEmail = await signInWithPassword(trimmed, password);
       } catch (error) {
         const message = error instanceof AccountError ? t.accountErrors[error.code] : t.auth.signInFailed;
         return { ok: false, title: t.auth.signInFailedTitle, message };
       }
 
-      if (!verifiedUsername) {
+      if (!verifiedEmail) {
         lock.count++;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         if (lock.count >= MAX_ATTEMPTS_BEFORE_LOCK) {
@@ -135,72 +164,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       failures.current = { count: 0, lockedUntil: 0, lockLevel: 0 };
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setSession({ username: verifiedUsername, method: 'password' });
-      return { ok: true };
+      return openSession({ email: verifiedEmail, method: 'password' }, signOutsBefore);
     },
-    [t],
+    [openSession, t],
   );
 
   const signInWithBiometrics = useCallback(async (): Promise<AuthResult> => {
-    const username = biometricUsername;
-    if (!biometrics.isAvailable || !username) {
+    if (!biometrics.isAvailable || !biometricEmail) {
       return { ok: false, title: t.auth.methodUnavailableTitle(method), message: t.auth.usePassword };
     }
 
-    const result = await runBiometricPrompt(t.auth.biometricPrompt(username));
+    const signOutsBefore = signOutCount.current;
+    const result = await runBiometricPrompt(t.auth.biometricPrompt(biometricEmail));
     if (!result.success) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       return { ok: false, ...t.biometricErrors[result.code](method) };
     }
 
-    const linked = await getBiometricUsername();
-    if (linked !== username) {
-      setBiometricUsernameState(linked);
-      return { ok: false, title: t.auth.signInFailedTitle, message: t.auth.usePassword };
-    }
-
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setSession({ username, method: 'biometric' });
-    return { ok: true };
-  }, [biometricUsername, biometrics.isAvailable, method, runBiometricPrompt, t]);
+    const email = await signInLinkedAccount();
+    if (!email) return { ok: false, title: t.auth.signInFailedTitle, message: t.auth.usePassword };
+    return openSession({ email, method: 'biometric' }, signOutsBefore);
+  }, [biometricEmail, biometrics.isAvailable, method, openSession, runBiometricPrompt, t]);
 
   const signUp = useCallback(
-    async (username: string, password: string): Promise<AuthResult> => {
+    async (email: string, password: string): Promise<AuthResult> => {
+      const signOutsBefore = signOutCount.current;
       try {
-        const created = await createAccount(username.trim(), password);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        setSession({ username: created, method: 'password' });
-        toast(t.auth.welcome(created));
-        return { ok: true };
+        const created = await createAccount(email.trim(), password);
+        const result = openSession({ email: created, method: 'password' }, signOutsBefore);
+        if (result.ok) toast(t.auth.welcome(created));
+        return result;
       } catch (error) {
         if (error instanceof AccountError) {
-          const title = error.code === 'username-taken' ? t.auth.usernameTakenTitle : t.auth.createFailedTitle;
+          const title = error.code === 'email-taken' ? t.auth.emailTakenTitle : t.auth.createFailedTitle;
           return { ok: false, title, message: t.accountErrors[error.code], code: error.code };
         }
         return { ok: false, title: t.auth.createFailedTitle, message: t.auth.somethingWentWrong };
       }
     },
-    [t, toast],
+    [openSession, t, toast],
   );
 
-  const signOut = useCallback(() => setSession(null), []);
+  const sendPasswordReset = useCallback(
+    async (email: string): Promise<AuthResult> => {
+      try {
+        await requestPasswordReset(email.trim(), language);
+        return { ok: true };
+      } catch (error) {
+        const message = error instanceof AccountError ? t.accountErrors[error.code] : t.auth.somethingWentWrong;
+        return { ok: false, title: t.auth.resetFailedTitle, message };
+      }
+    },
+    [language, t],
+  );
 
   const enableBiometricSignIn = useCallback(
-    async (username: string): Promise<AuthResult> => {
+    async (email: string): Promise<AuthResult> => {
       if (!biometrics.isAvailable) {
         return { ok: false, title: t.auth.methodUnavailableTitle(method), message: t.auth.usePassword };
       }
 
       // The user proves it is them before their account is linked.
-      const result = await runBiometricPrompt(t.auth.confirmEnablePrompt(method, username));
+      const result = await runBiometricPrompt(t.auth.confirmEnablePrompt(method, email));
       if (!result.success) {
         return { ok: false, code: result.code, ...t.biometricErrors[result.code](method) };
       }
 
       try {
-        await setBiometricUsername(username);
-        setBiometricUsernameState(username);
+        await linkBiometricAccount();
         toast(t.auth.enabled(method));
         return { ok: true };
       } catch (error) {
@@ -213,8 +244,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const disableBiometricSignIn = useCallback(async (): Promise<AuthResult> => {
     try {
-      await setBiometricUsername(null);
-      setBiometricUsernameState(null);
+      await unlinkBiometricAccount();
       toast(t.auth.disabled(method));
       return { ok: true };
     } catch (error) {
@@ -224,22 +254,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [method, t, toast]);
 
   const offerBiometricSignIn = useCallback(
-    (username: string) => {
-      if (!biometrics.isAvailable || biometricUsername?.toLowerCase() === username.toLowerCase()) return;
+    (email: string) => {
+      if (!biometrics.isAvailable || biometricEmail?.toLowerCase() === email.toLowerCase()) return;
 
-      const replacing = biometricUsername ? ` ${t.auth.replacesLink(method, biometricUsername)}` : '';
+      const replacing = biometricEmail ? ` ${t.auth.replacesLink(method, biometricEmail)}` : '';
       Alert.alert(t.auth.enableTitle(method), `${t.auth.enableMessage(method)}${replacing}`, [
         { text: t.auth.notNow, style: 'cancel' },
         {
           text: t.auth.enable,
           onPress: async () => {
-            const result = await enableBiometricSignIn(username);
+            const result = await enableBiometricSignIn(email);
             if (!result.ok) Alert.alert(result.title, result.message);
           },
         },
       ]);
     },
-    [biometricUsername, biometrics.isAvailable, enableBiometricSignIn, method, t],
+    [biometricEmail, biometrics.isAvailable, enableBiometricSignIn, method, t],
   );
 
   return (
@@ -248,11 +278,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         isReady,
         biometrics,
-        biometricUsername,
+        biometricEmail,
         signIn,
         signInWithBiometrics,
         signUp,
         signOut,
+        sendPasswordReset,
         offerBiometricSignIn,
         enableBiometricSignIn,
         disableBiometricSignIn,

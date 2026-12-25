@@ -7,7 +7,6 @@ function symmetricEigen(matrix: number[][]): { values: number[]; vectors: Axis[]
     [0, 1, 0],
     [0, 0, 1],
   ];
-
   for (let sweep = 0; sweep < 50; sweep++) {
     const offDiagonal = a[0][1] ** 2 + a[0][2] ** 2 + a[1][2] ** 2;
     if (offDiagonal < 1e-18) break;

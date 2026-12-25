@@ -19,30 +19,31 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/hooks/use-i18n';
 import { useTheme } from '@/hooks/use-theme';
+import { EMAIL_MAX, PASSWORD_MAX } from '@/lib/auth/password';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function LoginScreen() {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const { biometrics, biometricUsername, signIn, signInWithBiometrics, offerBiometricSignIn } = useAuth();
+  const { biometrics, biometricEmail, signIn, signInWithBiometrics, offerBiometricSignIn } = useAuth();
   const passwordRef = useRef<TextInputInstance>(null);
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'password' | 'biometric' | null>(null);
 
-  const canUseBiometrics = biometrics.isAvailable && biometricUsername !== null;
+  const canUseBiometrics = biometrics.isAvailable && biometricEmail !== null;
   const method = t.biometricMethods[biometrics.method];
 
   const submit = async () => {
     if (busy) return;
     setError(null);
     setBusy('password');
-    const result = await signIn(username, password);
+    const result = await signIn(email, password);
     setBusy(null);
     if (result.ok) {
-      offerBiometricSignIn(username.trim());
+      offerBiometricSignIn(email.trim());
     } else {
       setError(result.message);
       setPassword('');
@@ -64,7 +65,7 @@ export default function LoginScreen() {
       ? t.login.biometricsNotEnrolled(method)
       : !biometrics.isAvailable
         ? t.login.biometricsUnsupported(method)
-        : !biometricUsername
+        : !biometricEmail
           ? t.login.biometricsNotLinked(method)
           : null;
 
@@ -98,11 +99,9 @@ export default function LoginScreen() {
                   loading={busy === 'biometric'}
                   disabled={busy !== null}
                   onPress={submitBiometric}
-                  accessibilityHint={t.login.signsYouInAs(biometricUsername)}
+                  accessibilityHint={t.login.signsYouInAs(biometricEmail)}
                 />
-                <Text style={[styles.caption, { color: colors.textSecondary }]}>
-                  {t.login.asUser(biometricUsername)}
-                </Text>
+                <Text style={[styles.caption, { color: colors.textSecondary }]}>{t.login.asUser(biometricEmail)}</Text>
                 <View style={styles.divider}>
                   <View style={[styles.rule, { backgroundColor: colors.border }]} />
                   <Text style={[styles.caption, { color: colors.textSecondary }]}>{t.login.orUsePassword}</Text>
@@ -113,19 +112,20 @@ export default function LoginScreen() {
 
             <View style={styles.form}>
               <TextField
-                label={t.fields.username}
-                value={username}
+                label={t.fields.email}
+                value={email}
                 onChangeText={(text) => {
-                  setUsername(text);
+                  setEmail(text);
                   setError(null);
                 }}
-                placeholder={t.login.usernamePlaceholder}
+                placeholder={t.fields.emailPlaceholder}
+                keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="username"
                 textContentType="username"
                 returnKeyType="next"
-                maxLength={24}
+                maxLength={EMAIL_MAX}
                 submitBehavior="submit"
                 onSubmitEditing={() => passwordRef.current?.focus()}
               />
@@ -144,9 +144,15 @@ export default function LoginScreen() {
                 autoComplete="current-password"
                 textContentType="password"
                 returnKeyType="go"
-                maxLength={128}
+                maxLength={PASSWORD_MAX}
                 onSubmitEditing={submit}
               />
+              <Link
+                href={{ pathname: '/forgot-password', params: { email: email.trim() } }}
+                style={[styles.forgot, { color: colors.link }]}
+                accessibilityRole="link">
+                {t.login.forgotPassword}
+              </Link>
 
               {error && (
                 <View
@@ -242,6 +248,12 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: Spacing.lg,
+  },
+  forgot: {
+    alignSelf: 'flex-end',
+    fontSize: 15,
+    fontWeight: '600',
+    paddingVertical: Spacing.xs,
   },
   errorBox: {
     flexDirection: 'row',
