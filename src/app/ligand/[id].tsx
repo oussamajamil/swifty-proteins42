@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { DisplayControls } from '@/components/molecule/display-controls';
@@ -11,6 +12,7 @@ import { ViewerTopBar } from '@/components/molecule/viewer-top-bar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { MessageView } from '@/components/ui/message-view';
+import { RoundButton } from '@/components/ui/round-button';
 import { Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/hooks/use-i18n';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,6 +21,7 @@ import { formatFormula, type Ligand } from '@/lib/chem/molecule';
 import { LigandLoadError, toLigandLoadError } from '@/lib/ligands/ligand-error';
 import { normalizeLigandId } from '@/lib/ligands/ligand-id';
 import { loadLigand, peekLigand } from '@/lib/ligands/ligand-repository';
+import { shareImage, type ImageFormat } from '@/lib/share-image';
 
 type ScreenState =
   { status: 'loading' } | { status: 'ready'; ligand: Ligand } | { status: 'error'; error: LigandLoadError };
@@ -89,6 +92,7 @@ function LigandView({ ligand }: { ligand: Ligand }) {
   const [mode, setMode] = useState<RenderMode>('ball-and-stick');
   const [showHydrogens, setShowHydrogens] = useState(true);
   const [selectedAtom, setSelectedAtom] = useState<number | null>(null);
+  const [sharing, setSharing] = useState(false);
   const [showHint, setShowHint] = useState(true);
   const [available, setAvailable] = useState(true);
 
@@ -115,6 +119,40 @@ function LigandView({ ligand }: { ligand: Ligand }) {
     }
   };
 
+  const share = async (format: ImageFormat) => {
+    setSharing(true);
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        Alert.alert(t.viewer.sharingUnavailableTitle, t.viewer.sharingUnavailable);
+        return;
+      }
+      const uri = await viewerRef.current?.capture(format);
+      if (!uri) throw new Error('No image');
+      await shareImage(uri, {
+        name: ligand.id,
+        format,
+        dialogTitle: t.viewer.shareDialogTitle(ligand.id, ligand.name),
+      });
+    } catch (error) {
+      if (__DEV__) {
+        // On iOS expo-gl rejects with a code but an empty message.
+        const code = (error as { code?: string } | null)?.code ?? 'no code';
+        console.warn(`[share] ${format}: ${String(error)} (${code})`);
+      }
+      Alert.alert(t.viewer.sharingFailedTitle, t.viewer.sharingFailed);
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const chooseFormat = () => {
+    Alert.alert(t.viewer.shareFormatTitle, t.viewer.shareFormatMessage, [
+      { text: 'PNG', onPress: () => share('png') },
+      { text: 'JPEG', onPress: () => share('jpeg') },
+      { text: t.common.cancel, style: 'cancel' },
+    ]);
+  };
+
   return (
     <View style={[styles.flex, { backgroundColor: colors.viewer }]}>
       <MoleculeViewer
@@ -133,6 +171,16 @@ function LigandView({ ligand }: { ligand: Ligand }) {
         detail={[formula, t.viewer.atoms(ligand.atoms.length), t.viewer.bonds(ligand.bonds.length)]
           .filter(Boolean)
           .join(' · ')}
+        action={
+          available && (
+            <RoundButton
+              icon="share"
+              accessibilityLabel={t.viewer.share}
+              onPress={chooseFormat}
+              loading={sharing}
+            />
+          )
+        }
       />
 
       {available && showHint && (

@@ -48,6 +48,7 @@ npx expo lint          # lint
 | Download & error handling | `src/lib/ligands/ligand-repository.ts`, `src/lib/ligands/ligand-error.ts` |
 | `.cif` parsing | `src/lib/cif/cif-parser.ts` (generic CIF), `src/lib/ligands/parse-ligand.ts` (ligand model) |
 | 3D view, CPK colours, gestures, atom tooltip | `src/components/molecule/*`, `src/lib/chem/elements.ts`, `src/app/ligand/[id].tsx` |
+| Share the 3D model as PNG or JPEG | `capture` in `src/components/molecule/molecule-renderer.ts`, `src/lib/share-image.ts` |
 
 ## Design decisions
 
@@ -86,6 +87,7 @@ and keeps the better one. The parser was run on all 1 243 listed ligands: 1 242 
 - Bonds are split in two halves coloured like their atoms. Double and triple bonds are drawn as parallel sticks.
 - The camera never rotates; the molecule does (quaternion trackball, no gimbal lock). This keeps atom picking a simple projection with a touch tolerance.
 - The first view uses the molecule's principal axes (PCA) so the longest axis follows the longest side of the screen, and the camera distance is computed so every atom fits the view.
+- Sharing draws the molecule into an offscreen framebuffer and saves it as a PNG or JPEG, so the image has no buttons on it.
 
 **Offline.** Successfully parsed `.cif` files are cached in the app's document directory and
 reused first, so previously opened ligands work without a network. Biometric sign-in works offline

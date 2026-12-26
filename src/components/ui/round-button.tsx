@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -13,25 +13,35 @@ interface RoundButtonProps {
   label?: string;
   /** Highlighted (toggle on). */
   active?: boolean;
+  /** Shows a spinner and ignores taps. */
+  loading?: boolean;
 }
 
 /** Floating circular button used over the 3D view. */
-export function RoundButton({ icon, accessibilityLabel, onPress, label, active = false }: RoundButtonProps) {
+export function RoundButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+  label,
+  active = false,
+  loading = false,
+}: RoundButtonProps) {
   const { colors } = useTheme();
   const foreground = active ? colors.onPrimary : colors.text;
   return (
     <Pressable
       onPress={onPress}
+      disabled={loading}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected: active }}
+      accessibilityState={{ selected: active, busy: loading }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: active ? colors.primary : colors.surface, borderColor: colors.border },
         pressed && styles.pressed,
       ]}>
-      <Icon name={icon} size={18} color={foreground} />
+      {loading ? <ActivityIndicator color={foreground} /> : <Icon name={icon} size={18} color={foreground} />}
       {label && <Text style={[styles.label, { color: foreground }]}>{label}</Text>}
     </Pressable>
   );

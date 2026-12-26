@@ -22,16 +22,13 @@ function showLoadError(t: Translations, error: LigandLoadError, retry: () => voi
   Alert.alert(title, message, buttons);
 }
 
-/**
- * Downloads and parses a ligand, then opens the 3D screen.
- * While it runs, `loadingId` is set so the screen can show a loading indicator.
- */
+
 export function useOpenLigand() {
   const { t } = useI18n();
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
-  // Stop the download if the screen goes away (e.g. the app gets locked).
+
   useEffect(() => () => controllerRef.current?.abort(), []);
 
   const open = async (id: string) => {

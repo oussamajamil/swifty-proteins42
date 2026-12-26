@@ -246,6 +246,14 @@ export const fr: Translations = {
     hideHydrogens: 'Masquer les atomes d’hydrogène',
     showHydrogens: 'Afficher les atomes d’hydrogène',
     resetView: 'Réinitialiser la vue',
+    share: 'Partager une image du modèle 3D',
+    shareFormatTitle: 'Partager le modèle 3D',
+    shareFormatMessage: 'Choisissez le format de l’image.',
+    shareDialogTitle: (id, name) => `Partager ${id} – ${name}`,
+    sharingUnavailableTitle: 'Partage indisponible',
+    sharingUnavailable: 'Le partage n’est pas disponible sur cet appareil.',
+    sharingFailedTitle: 'Échec du partage',
+    sharingFailed: 'L’image n’a pas pu être partagée. Veuillez réessayer.',
   },
 
   atom: {

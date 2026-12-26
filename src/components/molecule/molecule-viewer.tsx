@@ -15,11 +15,14 @@ import { Spacing } from '@/constants/theme';
 import { useI18n } from '@/hooks/use-i18n';
 import { useTheme } from '@/hooks/use-theme';
 import { countNeighbours, type Ligand } from '@/lib/chem/molecule';
+import type { ImageFormat } from '@/lib/share-image';
 
 import { AtomTooltip } from './atom-tooltip';
 import { MoleculeRenderer, type RenderMode } from './molecule-renderer';
 
 export interface MoleculeViewerHandle {
+  /** Saves the current view as an image file and returns its URI. */
+  capture: (format: ImageFormat) => Promise<string>;
   /** Animates back to the initial camera position. */
   resetView: () => void;
 }
@@ -130,6 +133,11 @@ export function MoleculeViewer({
   );
 
   useImperativeHandle(ref, () => ({
+    capture: async (format) => {
+      const renderer = rendererRef.current;
+      if (!renderer) throw new Error('The 3D view is not ready yet');
+      return renderer.capture(format);
+    },
     resetView: () => rendererRef.current?.resetView(),
   }));
 

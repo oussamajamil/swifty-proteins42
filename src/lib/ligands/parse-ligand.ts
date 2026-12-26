@@ -91,12 +91,6 @@ function chooseCoordinateSet(atoms: RawAtom[], bonds: RawBond[]): number | null 
   return best;
 }
 
-/**
- * Converts the text of an RCSB ligand `.cif` file into a validated `Ligand`.
- * Network data is untrusted, so every value is checked before it reaches the renderer.
- *
- * @throws LigandLoadError of kind `parse`, `no-coordinates` or `too-large`.
- */
 export function parseLigand(text: string, expectedId: string): Ligand {
   let blocks;
   try {

@@ -242,6 +242,14 @@ export const en = {
     hideHydrogens: 'Hide hydrogen atoms',
     showHydrogens: 'Show hydrogen atoms',
     resetView: 'Reset view',
+    share: 'Share an image of the 3D model',
+    shareFormatTitle: 'Share 3D Model',
+    shareFormatMessage: 'Choose the image format.',
+    shareDialogTitle: (id: string, name: string) => `Share ${id} – ${name}`,
+    sharingUnavailableTitle: 'Sharing Unavailable',
+    sharingUnavailable: 'Sharing is not available on this device.',
+    sharingFailedTitle: 'Sharing Failed',
+    sharingFailed: 'The image could not be shared. Please try again.',
   },
 
   atom: {

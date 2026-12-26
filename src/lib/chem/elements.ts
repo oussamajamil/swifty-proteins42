@@ -11,6 +11,11 @@ const DEFAULT_VDW = 2.0;
 
 type Row = [string, string, string, number?, number?];
 
+/* ['H', 'Hydrogen', '#FFFFFF', 0.31, 1.2]
+  ↑       ↑           ↑        ↑     ↑
+symbol   name       colour  covalent  van der Waals
+                      radius      radius
+*/   
 const ROWS: Row[] = [
   ['H', 'Hydrogen', '#FFFFFF', 0.31, 1.2],
   ['D', 'Deuterium', '#FFFFC0', 0.31, 1.2],

@@ -1,4 +1,4 @@
-import type { ExpoWebGLRenderingContext } from 'expo-gl';
+import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { AppState } from 'react-native';
 import * as THREE from 'three';
 
@@ -10,13 +10,9 @@ THREE.ColorManagement.enabled = false;
 export type RenderMode = 'ball-and-stick' | 'space-filling' | 'sticks' | 'wireframe';
 
 interface ModeStyle {
-  /** Sphere radius (Å) from the element's van der Waals radius. */
   atomRadius: (vdwRadius: number) => number;
-  /** Only draw spheres for atoms without bonds (otherwise they would be invisible). */
   spheresForIsolatedAtomsOnly: boolean;
-  /** Cylinder radius (Å); 0 hides bonds. Always thinner than the atoms. */
   bondRadius: number;
-  /** Draw double / triple bonds as 2 / 3 parallel cylinders. */
   showBondOrder: boolean;
 }
 
@@ -39,17 +35,13 @@ const MODE_STYLES: Record<RenderMode, ModeStyle> = {
 
 /** Minimum radius (Å) used for hit-testing, so small atoms and wireframe joints stay tappable. */
 const MIN_PICK_RADIUS = 0.35;
-/** Extra tolerance (points) around atoms for imprecise fingers. */
 const TOUCH_SLOP = 14;
 const FIELD_OF_VIEW = 35;
-/** Degrees of rotation per point dragged. */
 const ROTATION_PER_POINT = 0.5 * (Math.PI / 180);
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 12;
 const RESET_DURATION = 0.45;
-/** Slight tilt added to the principal-axes view so the first frame already shows depth. */
 const VIEW_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.35, 0));
-/** Share of the view the molecule may fill when framed (leaves room for the overlays). */
 const FIT_FILL_HORIZONTAL = 0.9;
 const FIT_FILL_VERTICAL = 0.76;
 
@@ -137,6 +129,7 @@ export class MoleculeRenderer {
 
   private frameHandle: number | null = null;
   private lastFrameTime = 0;
+  private capturing = false;
   private disposed = false;
 
   /** Called after every rendered frame (used to move the atom tooltip with the molecule). */
@@ -675,7 +668,7 @@ export class MoleculeRenderer {
 
   private renderFrame = (time: number): void => {
     this.frameHandle = null;
-    if (this.disposed) return;
+    if (this.disposed || this.capturing) return;
     // Issuing GL commands while backgrounded can get the app killed on iOS.
     if (AppState.currentState === 'background') return;
 
@@ -689,6 +682,42 @@ export class MoleculeRenderer {
 
     if (animating) this.requestRender();
   };
+
+  /**
+   * Renders the current view into an offscreen framebuffer and saves it as a PNG.
+   * Reading an explicit framebuffer gives the same result on iOS and Android, independently
+   * of when the on-screen buffer is presented.
+   */
+  async capture(): Promise<string> {
+    if (this.disposed) throw new Error('Renderer was disposed');
+    const width = Math.floor(this.widthPoints * this.pixelRatio);
+    const height = Math.floor(this.heightPoints * this.pixelRatio);
+    const target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true });
+
+    this.capturing = true;
+    try {
+      this.renderer.setRenderTarget(target);
+      this.renderer.render(this.scene, this.camera);
+      const framebuffer = (this.renderer.properties.get(target) as { __webglFramebuffer?: WebGLFramebuffer })
+        .__webglFramebuffer;
+      if (!framebuffer) throw new Error('Offscreen framebuffer unavailable');
+
+      const snapshot = await GLView.takeSnapshotAsync(this.gl, {
+        format: 'png',
+        framebuffer,
+        rect: { x: 0, y: 0, width, height },
+      });
+      if (typeof snapshot.uri !== 'string') throw new Error('Snapshot has no file URI');
+      return snapshot.uri;
+    } finally {
+      if (!this.disposed) {
+        this.renderer.setRenderTarget(null);
+        target.dispose();
+        this.capturing = false;
+        this.requestRender();
+      }
+    }
+  }
 
   /** Frees every GPU resource. Must be called when the view unmounts. */
   dispose(): void {

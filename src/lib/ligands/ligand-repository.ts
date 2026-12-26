@@ -138,10 +138,15 @@ async function download(id: string, signal?: AbortSignal): Promise<string> {
   try {
     let response: Response;
     try {
+
+      console.log("heelo",id)
+      console.log("=========================================")
       response = await fetch(`${RCSB_LIGAND_URL}${encodeURIComponent(id)}.cif`, {
         signal: controller.signal,
         headers: { Accept: 'chemical/x-mmcif, text/plain;q=0.9, */*;q=0.1' },
       });
+      console.log(response)
+       console.log("=========================================")
     } catch (error) {
       throw await toNetworkError(error);
     }

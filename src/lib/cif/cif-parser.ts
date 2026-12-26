@@ -1,17 +1,4 @@
-/**
- * Minimal, dependency-free parser for the CIF / mmCIF text format (CIF 1.1 syntax).
- *
- * It understands everything the RCSB Chemical Component Dictionary files use:
- * - `data_<name>` block headers
- * - single `_category.field value` pairs
- * - `loop_` tables
- * - single- and double-quoted values (`"O5'"`, `'C1"'`)
- * - multi-line text fields delimited by `;` at the start of a line
- * - `#` comments, and `?` / `.` for unknown / not-applicable values (returned as `null`)
- *
- * The parser is intentionally strict: malformed input throws `CifSyntaxError` instead of
- * silently producing a half-parsed structure.
- */
+// parse l igand.cif files from RCSB into a Ligand object
 
 export class CifSyntaxError extends Error {
   constructor(message: string) {
